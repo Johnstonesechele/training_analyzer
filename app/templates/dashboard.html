@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Training Effectiveness Analysis{% endblock %}
+{% block page_title %}Dashboard Overview{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Key Metrics Row -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card metric-card">
+                <div class="card-body">
+                    <div class="metric-value" id="total-employees">-</div>
+                    <div class="metric-label">Active Employees</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card metric-card">
+                <div class="card-body">
+                    <div class="metric-value" id="active-programs">-</div>
+                    <div class="metric-label">Active Programs</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card metric-card">
+                <div class="card-body">
+                    <div class="metric-value" id="monthly-completions">-</div>
+                    <div class="metric-label">Completions This Month</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card metric-card">
+                <div class="card-body">
+                    <div class="metric-value" id="avg-satisfaction">-</div>
+                    <div class="metric-label">Avg Satisfaction</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROI and Investment Row -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-dollar-sign me-2"></i>
+                        Training Investment & ROI
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6 text-center">
+                            <div class="metric-value text-primary" id="total-investment">-</div>
+                            <div class="metric-label">Total Investment</div>
+                        </div>
+                        <div class="col-6 text-center">
+                            <div class="metric-value text-success" id="estimated-roi">-</div>
+                            <div class="metric-label">Estimated ROI</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>
+                        Engagement Trends
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="engagement-chart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Programs and Recent Activity -->
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-trophy me-2"></i>
+                        Top Performing Training Programs
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Program Name</th>
+                                    <th>Category</th>
+                                    <th>Completion Rate</th>
+                                    <th>ROI</th>
+                                    <th>Performance Score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top-programs-table">
+                                <tr>
+                                    <td colspan="5" class="text-center">
+                                        <div class="spinner-border" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clock me-2"></i>
+                        Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="/reports" class="btn btn-primary">
+                            <i class="fas fa-chart-bar me-2"></i>
+                            Generate Report
+                        </a>
+                        <a href="/training-programs" class="btn btn-outline-primary">
+                            <i class="fas fa-plus me-2"></i>
+                            Add Training Program
+                        </a>
+                        <a href="/employees" class="btn btn-outline-primary">
+                            <i class="fas fa-user-plus me-2"></i>
+                            Add Employee
+                        </a>
+                        <a href="/data-collection" class="btn btn-outline-primary">
+                            <i class="fas fa-database me-2"></i>
+                            Collect Data
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        System Status
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Database</span>
+                        <span class="badge bg-success">Online</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>API Services</span>
+                        <span class="badge bg-success">Operational</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>Last Updated</span>
+                        <span class="text-muted" id="last-updated">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let engagementChart;
+    
+    // Load dashboard data
+    async function loadDashboardData() {
+        try {
+            // Load summary data
+            const summary = await fetchAPI('/analytics/dashboard/summary');
+            
+            // Update metrics
+            document.getElementById('total-employees').textContent = summary.total_employees || 0;
+            document.getElementById('active-programs').textContent = summary.active_training_programs || 0;
+            document.getElementById('monthly-completions').textContent = summary.total_completions_this_month || 0;
+            document.getElementById('avg-satisfaction').textContent = 
+                summary.average_satisfaction_score ? summary.average_satisfaction_score.toFixed(1) : 'N/A';
+            
+            document.getElementById('total-investment').textContent = formatCurrency(summary.total_training_investment);
+            document.getElementById('estimated-roi').textContent = formatPercentage(summary.estimated_roi);
+            
+            // Update last updated time
+            document.getElementById('last-updated').textContent = new Date(summary.generated_at).toLocaleTimeString();
+            
+            // Load engagement trends chart
+            if (summary.engagement_trends && summary.engagement_trends.length > 0) {
+                createEngagementChart(summary.engagement_trends);
+            }
+            
+        } catch (error) {
+            console.error('Error loading dashboard data:', error);
+            showError('dashboard-error', 'Failed to load dashboard data');
+        }
+    }
+    
+    // Load top performing programs
+    async function loadTopPrograms() {
+        try {
+            const response = await fetchAPI('/analytics/metrics/top-programs?limit=5');
+            const programs = response.top_programs || [];
+            
+            const tbody = document.getElementById('top-programs-table');
+            
+            if (programs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No programs available</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = programs.map(program => `
+                <tr>
+                    <td><strong>${program.name}</strong></td>
+                    <td><span class="badge bg-secondary">${program.category}</span></td>
+                    <td>${formatPercentage(program.completion_rate)}</td>
+                    <td>${program.roi_percentage ? formatPercentage(program.roi_percentage) : 'N/A'}</td>
+                    <td>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar" role="progressbar" 
+                                 style="width: ${Math.min(program.performance_score, 100)}%"
+                                 aria-valuenow="${program.performance_score}" 
+                                 aria-valuemin="0" aria-valuemax="100">
+                                ${formatNumber(program.performance_score, 1)}
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            
+        } catch (error) {
+            console.error('Error loading top programs:', error);
+            document.getElementById('top-programs-table').innerHTML = 
+                '<tr><td colspan="5" class="text-center text-danger">Failed to load programs</td></tr>';
+        }
+    }
+    
+    // Create engagement trends chart
+    function createEngagementChart(trends) {
+        const ctx = document.getElementById('engagement-chart').getContext('2d');
+        
+        if (engagementChart) {
+            engagementChart.destroy();
+        }
+        
+        const labels = trends.map(t => new Date(t.week_ending).toLocaleDateString());
+        const enrollmentData = trends.map(t => t.enrollments || 0);
+        const completionData = trends.map(t => t.completion_rate || 0);
+        
+        engagementChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Weekly Enrollments',
+                    data: enrollmentData,
+                    borderColor: '#3498db',
+                    backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                    yAxisID: 'y'
+                }, {
+                    label: 'Completion Rate (%)',
+                    data: completionData,
+                    borderColor: '#2ecc71',
+                    backgroundColor: 'rgba(46, 204, 113, 0.1)',
+                    yAxisID: 'y1'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Enrollments'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Completion Rate (%)'
+                        },
+                        grid: {
+                            drawOnChartArea: false,
+                        },
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                }
+            }
+        });
+    }
+    
+    // Initialize dashboard
+    document.addEventListener('DOMContentLoaded', function() {
+        loadDashboardData();
+        loadTopPrograms();
+        
+        // Refresh data every 5 minutes
+        setInterval(() => {
+            loadDashboardData();
+            loadTopPrograms();
+        }, 300000);
+    });
+</script>
+{% endblock %}
