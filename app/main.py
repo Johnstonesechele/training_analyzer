@@ -1,3 +1,16 @@
+from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
+import os
+from dotenv import load_dotenv
+
+from app.database import init_db
+from app.api import employees, training_programs, analytics, data_collection
+
+# Load environment variables
+load_dotenv()
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -18,6 +31,10 @@ Base.metadata.create_all(bind=engine)
 # Create FastAPI app
 app = FastAPI(
     title="Training Effectiveness Analysis Tool",
+    description="A comprehensive tool for analyzing training program effectiveness through data collection, performance tracking, and ROI reporting.",
+    version="1.0.0",
+    docs_url="/api/docs",
+    redoc_url="/api/redoc"
     description="A comprehensive tool for analyzing training effectiveness through data collection, analysis, and reporting",
     version="1.0.0",
     docs_url="/docs",
@@ -27,11 +44,81 @@ app = FastAPI(
 # Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=["*"],  # In production, specify actual origins
     allow_origins=["*"],  # Configure appropriately for production
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Include API routers
+app.include_router(employees.router, prefix="/api")
+app.include_router(training_programs.router, prefix="/api")
+app.include_router(analytics.router, prefix="/api")
+app.include_router(data_collection.router, prefix="/api")
+
+# Mount static files and templates
+try:
+    app.mount("/static", StaticFiles(directory="static"), name="static")
+except Exception:
+    # Create static directory if it doesn't exist
+    os.makedirs("static", exist_ok=True)
+    app.mount("/static", StaticFiles(directory="static"), name="static")
+
+templates = Jinja2Templates(directory="app/templates")
+
+# Initialize database on startup
+@app.on_event("startup")
+async def startup_event():
+    """Initialize database tables on startup"""
+    init_db()
+
+# Root endpoint - Dashboard
+@app.get("/", response_class=HTMLResponse)
+async def dashboard(request: Request):
+    """Main dashboard page"""
+    return templates.TemplateResponse("dashboard.html", {"request": request})
+
+# Additional web pages
+@app.get("/employees", response_class=HTMLResponse)
+async def employees_page(request: Request):
+    """Employee management page"""
+    return templates.TemplateResponse("employees.html", {"request": request})
+
+@app.get("/training-programs", response_class=HTMLResponse)
+async def training_programs_page(request: Request):
+    """Training programs management page"""
+    return templates.TemplateResponse("training_programs.html", {"request": request})
+
+@app.get("/reports", response_class=HTMLResponse)
+async def reports_page(request: Request):
+    """Reports and analytics page"""
+    return templates.TemplateResponse("reports.html", {"request": request})
+
+@app.get("/data-collection", response_class=HTMLResponse)
+async def data_collection_page(request: Request):
+    """Data collection page"""
+    return templates.TemplateResponse("data_collection.html", {"request": request})
+
+# Health check endpoint
+@app.get("/health")
+async def health_check():
+    """Health check endpoint"""
+    return {
+        "status": "healthy",
+        "service": "Training Effectiveness Analysis Tool",
+        "version": "1.0.0"
+    }
+
+# API documentation redirect
+@app.get("/docs")
+async def docs_redirect():
+    """Redirect to API documentation"""
+    return {"message": "API documentation available at /api/docs"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000, reload=True)
 
 # Include routers
 app.include_router(employees_router)
