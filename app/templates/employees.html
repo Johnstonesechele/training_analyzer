@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Employees - Training Effectiveness Analysis{% endblock %}
+{% block page_title %}Employees{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Employees</h2>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">
+            <i class="fas fa-user-plus me-1"></i> Add Employee
+        </button>
+    </div>
+    <div class="card p-3 mb-3">
+        <form id="filter-employee-form" class="row g-2">
+            <div class="col-md-3">
+                <input type="text" class="form-control" id="filter-department" placeholder="Department">
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="filter-status">
+                    <option value="">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="terminated">Terminated</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+            </div>
+        </form>
+    </div>
+    <div id="employees-list">
+        <!-- Employees table will be loaded here -->
+    </div>
+</div>
+
+<!-- Add Employee Modal -->
+<div class="modal fade" id="addEmployeeModal" tabindex="-1" aria-labelledby="addEmployeeModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="add-employee-form">
+        <div class="modal-header">
+          <h5 class="modal-title" id="addEmployeeModalLabel">Add Employee</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="employee-id" class="form-label">Employee ID</label>
+            <input type="text" class="form-control" id="employee-id" required>
+          </div>
+          <div class="mb-3">
+            <label for="first-name" class="form-label">First Name</label>
+            <input type="text" class="form-control" id="first-name" required>
+          </div>
+          <div class="mb-3">
+            <label for="last-name" class="form-label">Last Name</label>
+            <input type="text" class="form-control" id="last-name" required>
+          </div>
+          <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <input type="email" class="form-control" id="email" required>
+          </div>
+          <div class="mb-3">
+            <label for="department" class="form-label">Department</label>
+            <input type="text" class="form-control" id="department" required>
+          </div>
+          <div class="mb-3">
+            <label for="position" class="form-label">Position</label>
+            <input type="text" class="form-control" id="position" required>
+          </div>
+          <div class="mb-3">
+            <label for="hire-date" class="form-label">Hire Date</label>
+            <input type="date" class="form-control" id="hire-date" required>
+          </div>
+          <div class="mb-3">
+            <label for="status" class="form-label">Status</label>
+            <select class="form-select" id="status">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="terminated">Terminated</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function loadEmployees() {
+    showLoading('employees-list');
+    let department = document.getElementById('filter-department').value;
+    let status = document.getElementById('filter-status').value;
+    let url = `/employees?limit=100`;
+    if (department) url += `&department=${encodeURIComponent(department)}`;
+    if (status) url += `&status=${encodeURIComponent(status)}`;
+    try {
+        const employees = await fetchAPI(url.replace('/employees', '/api/employees'));
+        let html = `<div class='table-responsive'><table class='table table-striped'><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Position</th><th>Status</th></tr></thead><tbody>`;
+        for (const e of employees) {
+            html += `<tr><td>${e.employee_id}</td><td>${e.first_name} ${e.last_name}</td><td>${e.email}</td><td>${e.department}</td><td>${e.position}</td><td>${e.status}</td></tr>`;
+        }
+        html += `</tbody></table></div>`;
+        document.getElementById('employees-list').innerHTML = html;
+    } catch (e) {
+        showError('employees-list', 'Failed to load employees.');
+    }
+}
+
+document.getElementById('filter-employee-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    loadEmployees();
+});
+
+document.getElementById('add-employee-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const data = {
+        employee_id: document.getElementById('employee-id').value,
+        first_name: document.getElementById('first-name').value,
+        last_name: document.getElementById('last-name').value,
+        email: document.getElementById('email').value,
+        department: document.getElementById('department').value,
+        position: document.getElementById('position').value,
+        hire_date: document.getElementById('hire-date').value,
+        status: document.getElementById('status').value
+    };
+    try {
+        await fetchAPI('/employees/', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+        var modal = bootstrap.Modal.getInstance(document.getElementById('addEmployeeModal'));
+        modal.hide();
+        loadEmployees();
+    } catch (e) {
+        alert('Failed to add employee.');
+    }
+});
+
+window.addEventListener('DOMContentLoaded', loadEmployees);
+</script>
+{% endblock %}
