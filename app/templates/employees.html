@@ -78,10 +78,71 @@
               <option value="terminated">Terminated</option>
             </select>
           </div>
+          <div class="mb-3">
+            <label for="salary" class="form-label">Salary</label>
+            <input type="number" class="form-control" id="salary" min="0" step="0.01" required>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
           <button type="submit" class="btn btn-primary">Add Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Employee Modal -->
+<div class="modal fade" id="editEmployeeModal" tabindex="-1" aria-labelledby="editEmployeeModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="edit-employee-form">
+        <div class="modal-header">
+          <h5 class="modal-title" id="editEmployeeModalLabel">Edit Employee</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="edit-employee-id">
+          <div class="mb-3">
+            <label for="edit-first-name" class="form-label">First Name</label>
+            <input type="text" class="form-control" id="edit-first-name" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit-last-name" class="form-label">Last Name</label>
+            <input type="text" class="form-control" id="edit-last-name" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit-email" class="form-label">Email</label>
+            <input type="email" class="form-control" id="edit-email" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit-department" class="form-label">Department</label>
+            <input type="text" class="form-control" id="edit-department" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit-position" class="form-label">Position</label>
+            <input type="text" class="form-control" id="edit-position" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit-hire-date" class="form-label">Hire Date</label>
+            <input type="date" class="form-control" id="edit-hire-date" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit-status" class="form-label">Status</label>
+            <select class="form-select" id="edit-status">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="terminated">Terminated</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="edit-salary" class="form-label">Salary</label>
+            <input type="number" class="form-control" id="edit-salary" min="0" step="0.01" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>
     </div>
@@ -95,14 +156,30 @@ async function loadEmployees() {
     showLoading('employees-list');
     let department = document.getElementById('filter-department').value;
     let status = document.getElementById('filter-status').value;
-    let url = `/employees?limit=100`;
-    if (department) url += `&department=${encodeURIComponent(department)}`;
-    if (status) url += `&status=${encodeURIComponent(status)}`;
+    let queryString = `?limit=100`;
+    if (department) queryString += `&department=${encodeURIComponent(department)}`;
+    if (status) queryString += `&status=${encodeURIComponent(status)}`;
     try {
-        const employees = await fetchAPI(url.replace('/employees', '/api/employees'));
-        let html = `<div class='table-responsive'><table class='table table-striped'><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Position</th><th>Status</th></tr></thead><tbody>`;
+        const employees = await fetchAPI('/api/employees' + queryString);
+        let html = `<div class='table-responsive'><table class='table table-striped'><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Position</th><th>Status</th><th>Salary</th><th>Actions</th></tr></thead><tbody>`;
         for (const e of employees) {
-            html += `<tr><td>${e.employee_id}</td><td>${e.first_name} ${e.last_name}</td><td>${e.email}</td><td>${e.department}</td><td>${e.position}</td><td>${e.status}</td></tr>`;
+            html += `<tr>
+                <td>${e.employee_id}</td>
+                <td>${e.first_name} ${e.last_name}</td>
+                <td>${e.email}</td>
+                <td>${e.department}</td>
+                <td>${e.position}</td>
+                <td>${e.status}</td>
+                <td>${e.salary || ''}</td>
+                <td>
+                    <button class='btn btn-sm btn-warning me-1' title='Edit' onclick='showEditEmployeeModal(${JSON.stringify(e)})'>
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class='btn btn-sm btn-danger' title='Delete' onclick='deleteEmployee(${e.id})'>
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </td>
+            </tr>`;
         }
         html += `</tbody></table></div>`;
         document.getElementById('employees-list').innerHTML = html;
@@ -116,6 +193,58 @@ document.getElementById('filter-employee-form').addEventListener('submit', funct
     loadEmployees();
 });
 
+function showEditEmployeeModal(employee) {
+    document.getElementById('edit-employee-id').value = employee.id;
+    document.getElementById('edit-first-name').value = employee.first_name;
+    document.getElementById('edit-last-name').value = employee.last_name;
+    document.getElementById('edit-email').value = employee.email;
+    document.getElementById('edit-department').value = employee.department;
+    document.getElementById('edit-position').value = employee.position;
+    document.getElementById('edit-hire-date').value = employee.hire_date ? employee.hire_date.split('T')[0] : '';
+    document.getElementById('edit-status').value = employee.status;
+    document.getElementById('edit-salary').value = employee.salary || '';
+    var modal = new bootstrap.Modal(document.getElementById('editEmployeeModal'));
+    modal.show();
+}
+
+document.getElementById('edit-employee-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const employeeId = document.getElementById('edit-employee-id').value;
+    const data = {
+        first_name: document.getElementById('edit-first-name').value,
+        last_name: document.getElementById('edit-last-name').value,
+        email: document.getElementById('edit-email').value,
+        department: document.getElementById('edit-department').value,
+        position: document.getElementById('edit-position').value,
+        hire_date: document.getElementById('edit-hire-date').value,
+        status: document.getElementById('edit-status').value,
+        salary: document.getElementById('edit-salary').value
+    };
+    try {
+        await fetchAPI(`/api/employees/${employeeId}`, {
+            method: 'PUT',
+            body: JSON.stringify(data)
+        });
+        var modal = bootstrap.Modal.getInstance(document.getElementById('editEmployeeModal'));
+        modal.hide();
+        loadEmployees();
+    } catch (e) {
+        alert('Failed to update employee.');
+    }
+});
+
+async function deleteEmployee(employeeId) {
+    if (!confirm('Are you sure you want to delete this employee?')) return;
+    try {
+        await fetchAPI(`/api/employees/${employeeId}`, {
+            method: 'DELETE'
+        });
+        loadEmployees();
+    } catch (e) {
+        alert('Failed to delete employee.');
+    }
+}
+
 document.getElementById('add-employee-form').addEventListener('submit', async function(e) {
     e.preventDefault();
     const data = {
@@ -126,10 +255,11 @@ document.getElementById('add-employee-form').addEventListener('submit', async fu
         department: document.getElementById('department').value,
         position: document.getElementById('position').value,
         hire_date: document.getElementById('hire-date').value,
-        status: document.getElementById('status').value
+        status: document.getElementById('status').value,
+        salary: document.getElementById('salary').value
     };
     try {
-        await fetchAPI('/employees/', {
+        await fetchAPI('/api/employees/', {
             method: 'POST',
             body: JSON.stringify(data)
         });

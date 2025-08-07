@@ -64,6 +64,60 @@
               <option value="cancelled">Cancelled</option>
             </select>
           </div>
+          <div class="mb-3">
+            <label for="program-type" class="form-label">Type</label>
+            <select class="form-select" id="program-type" required>
+              <option value="online">Online</option>
+              <option value="in_person">In-Person</option>
+              <option value="hybrid">Hybrid</option>
+              <option value="workshop">Workshop</option>
+              <option value="certification">Certification</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="program-start-date" class="form-label">Start Date</label>
+            <input type="date" class="form-control" id="program-start-date" required>
+          </div>
+          <div class="mb-3">
+            <label for="program-end-date" class="form-label">End Date</label>
+            <input type="date" class="form-control" id="program-end-date" required>
+          </div>
+          <div class="mb-3">
+            <label for="program-duration" class="form-label">Duration (hours)</label>
+            <input type="number" class="form-control" id="program-duration" min="1" step="0.1" required>
+          </div>
+          <div class="mb-3">
+            <label for="program-cost" class="form-label">Cost per Participant</label>
+            <input type="number" class="form-control" id="program-cost" min="0" step="0.01">
+          </div>
+          <div class="mb-3">
+            <label for="program-max-participants" class="form-label">Max Participants</label>
+            <input type="number" class="form-control" id="program-max-participants" min="1">
+          </div>
+          <div class="mb-3">
+            <label for="program-instructor" class="form-label">Instructor</label>
+            <input type="text" class="form-control" id="program-instructor">
+          </div>
+          <div class="mb-3">
+            <label for="program-location" class="form-label">Location</label>
+            <input type="text" class="form-control" id="program-location">
+          </div>
+          <div class="mb-3">
+            <label for="program-objectives" class="form-label">Objectives</label>
+            <textarea class="form-control" id="program-objectives"></textarea>
+          </div>
+          <div class="mb-3">
+            <label for="program-prerequisites" class="form-label">Prerequisites</label>
+            <textarea class="form-control" id="program-prerequisites"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Materials Provided</label>
+            <input type="checkbox" id="program-materials-provided" checked>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Certification Offered</label>
+            <input type="checkbox" id="program-certification-offered">
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -81,11 +135,11 @@ async function loadPrograms() {
     showLoading('programs-list');
     let category = document.getElementById('filter-category').value;
     let status = document.getElementById('filter-status').value;
-    let url = `/training-programs?limit=100`;
-    if (category) url += `&category=${encodeURIComponent(category)}`;
-    if (status) url += `&status=${encodeURIComponent(status)}`;
+    let queryString = `?limit=100`;
+    if (category) queryString += `&category=${encodeURIComponent(category)}`;
+    if (status) queryString += `&status=${encodeURIComponent(status)}`;
     try {
-        const programs = await fetchAPI(url.replace('/training-programs', '/api/training-programs'));
+        const programs = await fetchAPI('/api/training-programs' + queryString);
         let html = `<div class='table-responsive'><table class='table table-striped'><thead><tr><th>Name</th><th>Category</th><th>Status</th><th>Description</th></tr></thead><tbody>`;
         for (const p of programs) {
             html += `<tr><td>${p.name}</td><td>${p.category}</td><td>${p.status}</td><td>${p.description || ''}</td></tr>`;
@@ -108,10 +162,22 @@ document.getElementById('add-program-form').addEventListener('submit', async fun
         name: document.getElementById('program-name').value,
         category: document.getElementById('program-category').value,
         description: document.getElementById('program-description').value,
-        status: document.getElementById('program-status').value
+        training_type: document.getElementById('program-type').value,
+        status: document.getElementById('program-status').value,
+        start_date: document.getElementById('program-start-date').value,
+        end_date: document.getElementById('program-end-date').value,
+        duration_hours: parseFloat(document.getElementById('program-duration').value),
+        cost_per_participant: parseFloat(document.getElementById('program-cost').value) || null,
+        max_participants: parseInt(document.getElementById('program-max-participants').value) || null,
+        instructor: document.getElementById('program-instructor').value,
+        location: document.getElementById('program-location').value,
+        objectives: document.getElementById('program-objectives').value,
+        prerequisites: document.getElementById('program-prerequisites').value,
+        materials_provided: document.getElementById('program-materials-provided').checked,
+        certification_offered: document.getElementById('program-certification-offered').checked
     };
     try {
-        await fetchAPI('/training-programs/', {
+        await fetchAPI('/api/training-programs/', {
             method: 'POST',
             body: JSON.stringify(data)
         });

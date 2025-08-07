@@ -10,6 +10,8 @@ load_dotenv()
 # Use SQLite for simplicity in development, can be changed to PostgreSQL in production
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./training_analytics.db")
 
+print(f"[INFO] Using database file: {os.path.abspath(os.getenv('DATABASE_URL', './training_analytics.db').replace('sqlite:///',''))}")
+
 if DATABASE_URL.startswith("sqlite"):
     engine = create_engine(
         DATABASE_URL,

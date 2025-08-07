@@ -181,7 +181,7 @@
         
         async function fetchAPI(endpoint, options = {}) {
             try {
-                const response = await fetch(`${API_BASE}${endpoint}`, {
+                const response = await fetch(endpoint.startsWith('/api/') ? endpoint : '/api' + endpoint, {
                     headers: {
                         'Content-Type': 'application/json',
                         ...options.headers
@@ -235,6 +235,14 @@
         function formatCurrency(num) {
             if (num === null || num === undefined) return 'N/A';
             return '$' + formatNumber(num, 2);
+        }
+        
+        // Redirect to login if not authenticated (except on /login)
+        if (!window.location.pathname.startsWith('/login')) {
+            const token = localStorage.getItem('access_token');
+            if (!token) {
+                window.location.href = '/login';
+            }
         }
     </script>
     

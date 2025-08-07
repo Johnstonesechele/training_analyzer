@@ -30,6 +30,22 @@
                             <label for="score" class="form-label">Score</label>
                             <input type="number" class="form-control" id="score" min="0" max="100" required>
                         </div>
+                        <div class="mb-3">
+                            <label for="max-score" class="form-label">Max Score</label>
+                            <input type="number" class="form-control" id="max-score" min="1" max="100" value="100">
+                        </div>
+                        <div class="mb-3">
+                            <label for="assessment-date" class="form-label">Assessment Date</label>
+                            <input type="date" class="form-control" id="assessment-date">
+                        </div>
+                        <div class="mb-3">
+                            <label for="skills-assessed" class="form-label">Skills Assessed (JSON)</label>
+                            <input type="text" class="form-control" id="skills-assessed" placeholder='{"skill1": 80, "skill2": 90}'>
+                        </div>
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Notes</label>
+                            <textarea class="form-control" id="notes"></textarea>
+                        </div>
                         <button type="submit" class="btn btn-primary">Submit Assessment</button>
                     </form>
                 </div>
@@ -52,7 +68,7 @@
 async function loadAssessments() {
     showLoading('assessments-list');
     try {
-        const assessments = await fetchAPI('/data/assessments/?limit=10');
+        const assessments = await fetchAPI('/api/data/assessments/?limit=10');
         let html = `<div class='table-responsive'><table class='table table-striped'><thead><tr><th>Employee ID</th><th>Program ID</th><th>Type</th><th>Score</th></tr></thead><tbody>`;
         for (const a of assessments) {
             html += `<tr><td>${a.employee_id}</td><td>${a.training_program_id}</td><td>${a.assessment_type}</td><td>${a.score}</td></tr>`;
@@ -70,10 +86,14 @@ document.getElementById('assessment-form').addEventListener('submit', async func
         employee_id: document.getElementById('employee-id').value,
         training_program_id: document.getElementById('training-program-id').value,
         assessment_type: document.getElementById('assessment-type').value,
-        score: document.getElementById('score').value
+        score: document.getElementById('score').value,
+        max_score: document.getElementById('max-score').value || 100,
+        assessment_date: document.getElementById('assessment-date').value || undefined,
+        skills_assessed: document.getElementById('skills-assessed').value || undefined,
+        notes: document.getElementById('notes').value || undefined
     };
     try {
-        await fetchAPI('/data/assessments/', {
+        await fetchAPI('/api/data/assessments/', {
             method: 'POST',
             body: JSON.stringify(data)
         });

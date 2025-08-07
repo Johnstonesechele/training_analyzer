@@ -36,8 +36,8 @@
 <script>
 async function loadROIChart() {
     try {
-        const programs = await fetchAPI('/analytics/metrics/top-programs?limit=5');
-        const roiData = await Promise.all(programs.map(p => fetchAPI(`/analytics/roi/${p.id}`)));
+        const programs = await fetchAPI('/api/analytics/metrics/top-programs?limit=5');
+        const roiData = await Promise.all(programs.map(p => fetchAPI(`/api/analytics/roi/${p.id}`)));
         const names = programs.map(p => p.name);
         const rois = roiData.map(r => r.roi_percentage || 0);
         Plotly.newPlot('roi-chart', [{
@@ -53,8 +53,8 @@ async function loadROIChart() {
 
 async function loadEngagementChart() {
     try {
-        const programs = await fetchAPI('/analytics/metrics/top-programs?limit=5');
-        const engagementData = await Promise.all(programs.map(p => fetchAPI(`/analytics/engagement/${p.id}`)));
+        const programs = await fetchAPI('/api/analytics/metrics/top-programs?limit=5');
+        const engagementData = await Promise.all(programs.map(p => fetchAPI(`/api/analytics/engagement/${p.id}`)));
         const names = programs.map(p => p.name);
         const engagement = engagementData.map(e => e.avg_engagement_score || 0);
         Plotly.newPlot('engagement-chart', [{

@@ -4,6 +4,7 @@ from .performance import router as performance_router
 from .engagement import router as engagement_router
 from .roi_metrics import router as roi_metrics_router
 from .analytics import router as analytics_router
+from .auth import router as auth_router
 
 __all__ = [
     "employees_router",
@@ -11,5 +12,6 @@ __all__ = [
     "performance_router",
     "engagement_router",
     "roi_metrics_router",
-    "analytics_router"
+    "analytics_router",
+    "auth_router"
 ]
